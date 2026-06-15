@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOH Primary Health Care Audit Portal</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vue 3 Global Build CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    [v-cloak] { display: none; }
+    @media print {
+      body { background-color: white !important; color: black !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans print:bg-white print:text-black">
+
+  <div id="app" v-cloak class="flex flex-col min-h-screen">
+    
+    <!-- Top Banner & Ministry Identity (Screen Only) -->
+    <header class="bg-gradient-to-r from-teal-800 to-emerald-900 text-white shadow-md no-print">
+      <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 bg-white/10 rounded-xl">
+            <!-- Clipboard Check SVG Icon -->
+            <svg class="w-8 h-8 text-teal-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs uppercase tracking-widest font-semibold text-teal-200/90">Ministry of Health • Oman</p>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">Integrated Healthcare Programs Section Portal</h1>
+            <p class="text-xs md:text-sm text-emerald-100/85">Elderly Care & Community Health Services Audit System</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button 
+            @click="handlePrint"
+            class="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-4 py-2.5 rounded-xl font-medium text-sm transition-all shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+            Print / Save PDF
+          </button>
+          <button 
+            @click="handleResetAll"
+            class="flex items-center gap-2 bg-amber-600/30 hover:bg-amber-600/50 text-amber-100 px-4 py-2.5 rounded-xl font-medium text-sm transition-all shadow-sm"
+            title="Reset current tab completely back to 'Met' for all criteria"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17" /></svg>
+            Reset Met
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:py-6 space-y-6 no-print">
+      
+      <!-- Navigation Tabs (Service Selection) -->
+      <div class="flex bg-white rounded-xl p-1.5 shadow-sm border border-slate-200">
+        <button
+          @click="activeTab = 'chn'; filterStatus = 'all';"
+          :class="activeTab === 'chn' ? 'bg-gradient-to-r from-teal-600 to-teal-700 text-white shadow-sm' : 'text-slate-600 hover:text-slate-800 hover:bg-slate-50'"
+          class="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-lg text-sm md:text-base font-semibold transition-all"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+          Community Health Nursing Audit
+        </button>
+        <button
+          @click="activeTab = 'elderly'; filterStatus = 'all';"
+          :class="activeTab === 'elderly' ? 'bg-gradient-to-r from-emerald-600 to-emerald-700 text-white shadow-sm' : 'text-slate-600 hover:text-slate-800 hover:bg-slate-50'"
+          class="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-lg text-sm md:text-base font-semibold transition-all"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+          Elderly Care Service Audit
+        </button>
+      </div>
+
+      <!-- Dashboard Metrics Container -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Metadata Section -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 border-b pb-2 mb-4 flex items-center gap-2">
+              <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+              Administrative Details
+            </h3>
+            <div class="grid grid-cols-2 gap-3 text-xs md:text-sm">
+              <div class="space-y-1">
+                <label class="text-slate-500 font-medium">Governorate</label>
+                <input type="text" v-model="metadata.governorate" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-slate-500 font-medium">Wilayate</label>
+                <input type="text" v-model="metadata.wilayate" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium" />
+              </div>
+              <div class="col-span-2 space-y-1">
+                <label class="text-slate-500 font-medium">Health Center / Clinic</label>
+                <input type="text" v-model="metadata.healthCenter" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium" />
+              </div>
+              <div class="col-span-2 space-y-1">
+                <label class="text-slate-500 font-medium">Auditor Name</label>
+                <input type="text" v-model="metadata.auditorName" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium" />
+              </div>
+              <div class="col-span-2 space-y-1">
+                <label class="text-slate-500 font-medium">Assessed Nurse Name</label>
+                <input type="text" v-model="metadata.nurseName" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium" />
+              </div>
+              <div class="space-y-1 col-span-2">
+                <label class="text-slate-500 font-medium">Audit Date</label>
+                <input type="date" v-model="metadata.date" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium text-slate-700" />
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t text-xs text-slate-400">
+            Audit inputs apply dynamically to printed reports.
+          </div>
+        </div>
+
+        <!-- Compliance Score Gauge -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900 w-full border-b pb-2 mb-3 text-center lg:text-left">
+            Current Service Compliance
+          </h3>
+
+          <div class="relative flex items-center justify-center my-2">
+            <!-- Circular score display -->
+            <svg class="w-36 h-36 transform -rotate-90">
+              <circle cx="72" cy="72" r="62" class="stroke-slate-100" stroke-width="12" fill="transparent" />
+              <circle cx="72" cy="72" r="62" class="transition-all duration-500 ease-out"
+                :stroke="metrics.score >= 90 ? '#059669' : metrics.score >= 75 ? '#d97706' : '#dc2626'"
+                stroke-width="12" fill="transparent"
+                :stroke-dasharray="2 * Math.PI * 62"
+                :stroke-dashoffset="2 * Math.PI * 62 * (1 - metrics.score / 100)" />
+            </svg>
+            <div class="absolute text-center">
+              <span class="text-4xl font-extrabold tracking-tight text-slate-800">{{ metrics.score }}%</span>
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Score</p>
+            </div>
+          </div>
+
+          <div class="w-full text-center">
+            <span :class="metrics.score >= 90 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : metrics.score >= 75 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200'" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border">
+              {{ metrics.score >= 90 ? 'Outstanding Standards Met' : metrics.score >= 75 ? 'Acceptable Standards Met' : 'Immediate Intervention Required' }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Breakdowns & Status counts -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 border-b pb-2 mb-4">
+              Standards Summary Breakdown
+            </h3>
+            <div class="space-y-3.5">
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                  <span>MET (Full Adherence)</span>
+                  <span class="text-emerald-600">{{ metrics.met }} / {{ metrics.total }}</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                  <div class="bg-emerald-600 h-full rounded-full transition-all duration-500" :style="{ width: (metrics.met / metrics.total * 100) + '%' }"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                  <span>PARTIALLY MET</span>
+                  <span class="text-amber-600">{{ metrics.partial }} / {{ metrics.total }}</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                  <div class="bg-amber-500 h-full rounded-full transition-all duration-500" :style="{ width: (metrics.partial / metrics.total * 100) + '%' }"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                  <span>NOT MET (Critical Gaps)</span>
+                  <span class="text-rose-600">{{ metrics.notMet }} / {{ metrics.total }}</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                  <div class="bg-rose-500 h-full rounded-full transition-all duration-500" :style="{ width: (metrics.notMet / metrics.total * 100) + '%' }"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                  <span>NOT APPLICABLE (N/A)</span>
+                  <span class="text-slate-500">{{ metrics.na }} / {{ metrics.total }}</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                  <div class="bg-slate-400 h-full rounded-full transition-all duration-500" :style="{ width: (metrics.na / metrics.total * 100) + '%' }"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="text-xs text-slate-400 border-t pt-3 mt-4">
+            N/A counts are excluded from compliance calculation denominator.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick Fill Info Indicator -->
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3">
+        <div class="p-1.5 bg-emerald-100 rounded-lg text-emerald-700 mt-0.5">
+          <svg class="w-4 h-4 stroke-[3px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+        </div>
+        <div>
+          <h4 class="font-bold text-emerald-900 text-sm">Automated Audit Speed Filling Active!</h4>
+          <p class="text-xs text-emerald-700/90 leading-relaxed mt-0.5">
+            All {{ activeItems.length }} expectations are pre-checked as <strong class="font-semibold">MET</strong>. Go through the items below and simply tap 
+            <strong class="font-semibold text-amber-800"> Partially Met</strong> or <strong class="font-semibold text-rose-800"> Not Met</strong> 
+            to log exceptions. Save time by focusing entirely on gaps.
+          </p>
+        </div>
+      </div>
+
+      <!-- Category breakdown visual charts -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">Compliance by Segment</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div v-for="sec in sectionsBreakdown" :key="sec.section" class="p-3.5 bg-slate-50 border border-slate-100 rounded-xl flex flex-col justify-between">
+            <div>
+              <h4 class="text-xs font-bold text-slate-700 truncate" :title="sec.section">{{ sec.section }}</h4>
+              <p class="text-xl font-extrabold text-slate-900 mt-1">{{ sec.score }}%</p>
+            </div>
+            <div class="mt-3">
+              <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                <div 
+                  class="h-full rounded-full transition-all duration-500" 
+                  :class="sec.score >= 90 ? 'bg-emerald-500' : sec.score >= 75 ? 'bg-amber-500' : 'bg-rose-500'" 
+                  :style="{ width: sec.score + '%' }"
+                ></div>
+              </div>
+              <div class="flex justify-between text-[10px] font-bold text-slate-400 mt-1.5">
+                <span>{{ sec.met }} Met</span>
+                <span v-if="sec.na > 0">{{ sec.na }} N/A</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters and Search toolbar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col lg:flex-row gap-3 items-center justify-between">
+        <div class="relative w-full lg:w-96">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          </span>
+          <input 
+            type="text"
+            placeholder="Search criteria, numbers, methods..."
+            v-model="searchQuery"
+            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 w-full lg:w-auto justify-end">
+          <span class="text-xs font-bold text-slate-400 self-center flex items-center gap-1 mr-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+            Filters:
+          </span>
+          <button @click="filterStatus = 'all'" :class="filterStatus === 'all' ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+            All ({{ activeItems.length }})
+          </button>
+          <button @click="filterStatus = 'deficiencies'" :class="filterStatus === 'deficiencies' ? 'bg-amber-700 text-white shadow-sm' : 'bg-amber-50 text-amber-700 border-amber-200/50'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 border">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            Gaps / Deficiencies
+          </button>
+          <button @click="filterStatus = 'met'" :class="filterStatus === 'met' ? 'bg-emerald-700 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+            Met
+          </button>
+          <button @click="filterStatus = 'partial'" :class="filterStatus === 'partial' ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+            Partial
+          </button>
+          <button @click="filterStatus = 'not_met'" :class="filterStatus === 'not_met' ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+            Not Met
+          </button>
+          <button @click="filterStatus = 'na'" :class="filterStatus === 'na' ? 'bg-slate-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+            N/A
+          </button>
+        </div>
+      </div>
+
+      <!-- Audit Sheet Container Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-50 px-6 py-4.5 border-b border-slate-200 flex justify-between items-center">
+          <h2 class="text-base md:text-lg font-bold text-slate-850">
+            {{ activeTab === 'chn' ? 'A: Community Health Nursing Service Audit Form' : 'B: Elderly Care Service Audit Form' }}
+          </h2>
+          <span class="text-xs text-slate-400 font-medium">
+            Showing {{ filteredItems.length }} of {{ activeItems.length }} criteria
+          </span>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+          <div v-if="filteredItems.length === 0" class="p-12 text-center text-slate-400 font-medium">
+            No audited criteria matches the current query or status filters.
+          </div>
+          
+          <div 
+            v-else 
+            v-for="item in filteredItems" 
+            :key="item.id"
+            :class="[(activeScores[item.id].status === 'partial' || activeScores[item.id].status === 'not_met') ? 'bg-rose-50/20 hover:bg-rose-50/40' : 'hover:bg-slate-50/50', activeScores[item.id].status === 'na' ? 'opacity-65' : '']"
+            class="p-4 md:p-5 transition-colors"
+          >
+            <div class="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+              
+              <!-- Left Content -->
+              <div class="flex-1 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded">
+                    {{ item.num }}
+                  </span>
+                  <span class="text-xs font-bold text-teal-600 uppercase tracking-wider">
+                    {{ item.section }}
+                  </span>
+                </div>
+                <h3 class="text-sm md:text-base font-semibold text-slate-900 leading-snug">
+                  {{ item.criteria }}
+                </h3>
+                <p class="text-xs text-slate-400 font-medium flex items-center gap-1 pt-1">
+                  <!-- BookOpen Icon -->
+                  <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.168.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                  <strong>Audit Method:</strong> {{ item.method }}
+                </p>
+              </div>
+
+              <!-- Right Actions (Interactive Status Pills) -->
+              <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center min-w-[280px] justify-end">
+                
+                <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200/50">
+                  <button
+                    @click="handleStatusChange(item.id, 'met')"
+                    :class="activeScores[item.id].status === 'met' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+                    class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1"
+                  >
+                    <!-- CheckIcon -->
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    Met
+                  </button>
+
+                  <button
+                    @click="handleStatusChange(item.id, 'partial')"
+                    :class="activeScores[item.id].status === 'partial' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+                    class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1"
+                  >
+                    <!-- AlertTriangle -->
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                    Partial
+                  </button>
+
+                  <button
+                    @click="handleStatusChange(item.id, 'not_met')"
+                    :class="activeScores[item.id].status === 'not_met' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+                    class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1"
+                  >
+                    <!-- XCircle -->
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    Not Met
+                  </button>
+
+                  <button
+                    @click="handleStatusChange(item.id, 'na')"
+                    :class="activeScores[item.id].status === 'na' ? 'bg-slate-400 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+                    class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1"
+                  >
+                    <!-- HelpCircle -->
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    N/A
+                  </button>
+                </div>
+
+                <!-- Live Remark Editing -->
+                <div class="w-full sm:w-64">
+                  <input 
+                    type="text"
+                    placeholder="Add remarks..."
+                    v-model="activeScores[item.id].remarks"
+                    class="w-full text-xs px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-teal-500 bg-slate-50 focus:bg-white"
+                  />
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Remarks & Corrective Plan -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col space-y-2">
+          <label class="text-sm font-bold text-slate-700 flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+            Observations, Feedback & Comments
+          </label>
+          <textarea
+            rows="4"
+            v-model="metadata.remarks"
+            placeholder="Record general observations, positive findings, and audit interview responses here..."
+            class="w-full text-sm p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+          ></textarea>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col space-y-2">
+          <label class="text-sm font-bold text-slate-700 flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            Recommendations & Action/s Taken
+          </label>
+          <textarea
+            rows="4"
+            v-model="metadata.recommendations"
+            placeholder="Detail required actions, training intervals, responsibilities, and timeline plans here..."
+            class="w-full text-sm p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Audit Sign-off Fields -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <h3 class="text-base font-bold text-slate-800 border-b pb-2 mb-4">Official Verification & Sign-off</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-slate-400 uppercase">Auditor Name & Signature</label>
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-sm text-slate-800">
+              {{ metadata.auditorName || 'Not specified' }}
+            </div>
+            <input 
+              type="text" 
+              placeholder="Type name/initials to sign electronically..."
+              v-model="metadata.auditorSignature"
+              class="w-full text-xs p-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500"
+            />
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-slate-400 uppercase">Assessed Nurse Name & Signature</label>
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-sm text-slate-800">
+              {{ metadata.nurseName || 'Not specified' }}
+            </div>
+            <input 
+              type="text" 
+              placeholder="Type name/initials to sign electronically..."
+              v-model="metadata.nurseSignature"
+              class="w-full text-xs p-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500"
+            />
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-slate-400 uppercase">Date of Sign-off</label>
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-sm text-slate-800">
+              {{ metadata.date ? formatDate(metadata.date) : 'Not specified' }}
+            </div>
+            <p class="text-[11px] text-slate-400">Autogenerated timestamp compliant with Ministry of Health reporting requirements.</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Printable Report Layout (Hidden on Screen, Visible on Print) -->
+    <div class="hidden print-only p-8 bg-white text-black text-sm leading-relaxed w-full">
+      <div class="text-center space-y-1 border-b-2 border-black pb-4 mb-6">
+        <h1 class="text-xl font-black uppercase tracking-wide">Ministry of Health • Sultanate of Oman</h1>
+        <p class="text-sm font-bold">Directorate General of Primary Health Care</p>
+        <p class="text-xs">Elderly Care and Community Health Services Section</p>
+        <h2 class="text-lg font-bold mt-3 underline uppercase">
+          Official Quality Service Audit Report
+        </h2>
+      </div>
+
+      <!-- Administrative Info Sheet -->
+      <table class="w-full border-collapse border border-slate-400 text-xs mb-6">
+        <tbody>
+          <tr>
+            <td class="border border-slate-400 p-2 font-bold bg-slate-100 w-1/4">Governorate:</td>
+            <td class="border border-slate-400 p-2 w-1/4">{{ metadata.governorate }}</td>
+            <td class="border border-slate-400 p-2 font-bold bg-slate-100 w-1/4">Wilayate:</td>
+            <td class="border border-slate-400 p-2 w-1/4">{{ metadata.wilayate }}</td>
+          </tr>
+          <tr>
+            <td class="border border-slate-400 p-2 font-bold bg-slate-100">Health Center / Clinic:</td>
+            <td class="border border-slate-400 p-2">{{ metadata.healthCenter }}</td>
+            <td class="border border-slate-400 p-2 font-bold bg-slate-100">Audit Date:</td>
+            <td class="border border-slate-400 p-2">{{ metadata.date }}</td>
+          </tr>
+          <tr>
+            <td class="border border-slate-400 p-2 font-bold bg-slate-100">Auditor Name:</td>
+            <td class="border border-slate-400 p-2">{{ metadata.auditorName }}</td>
+            <td class="border border-slate-400 p-2 font-bold bg-slate-100">Assessed Nurse:</td>
+            <td class="border border-slate-400 p-2">{{ metadata.nurseName }}</td>
+          </tr>
+          <tr>
+            <td class="border border-slate-400 p-2 font-bold bg-slate-100">Service Track:</td>
+            <td class="border border-slate-400 p-2 font-bold text-teal-800" colSpan="3">
+              {{ activeTab === 'chn' ? 'Community Health Nursing (CHN) Audit' : 'Elderly Care Service Audit' }}
+            </td>
+          </tr>
+          <tr>
+            <td class="border border-slate-400 p-2 font-bold bg-slate-100">Form Metrics:</td>
+            <td class="border border-slate-400 p-2 font-bold text-slate-800" colSpan="3">
+              Score: <span class="text-emerald-700 text-sm font-black">{{ metrics.score }}%</span> | 
+              Met: {{ metrics.met }} | 
+              Partially Met: {{ metrics.partial }} | 
+              Not Met: {{ metrics.notMet }} | 
+              N/A: {{ metrics.na }} (Total Checked: {{ metrics.total }})
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Compliance Section Statistics Matrix -->
+      <h3 class="font-bold underline text-sm mb-2 uppercase">Compliance Matrix</h3>
+      <table class="w-full border-collapse border border-slate-400 text-xs mb-6">
+        <thead>
+          <tr class="bg-slate-100">
+            <th class="border border-slate-400 p-2 text-left">Segment Topic / Section</th>
+            <th class="border border-slate-400 p-2 text-center w-24">Met Items</th>
+            <th class="border border-slate-400 p-2 text-center w-24">Partially Met</th>
+            <th class="border border-slate-400 p-2 text-center w-24">Not Met</th>
+            <th class="border border-slate-400 p-2 text-center w-24">N/A</th>
+            <th class="border border-slate-400 p-2 text-center w-24">Compliance</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="sec in sectionsBreakdown" :key="sec.section">
+            <td class="border border-slate-400 p-2 font-medium">{{ sec.section }}</td>
+            <td class="border border-slate-400 p-2 text-center">{{ sec.met }}</td>
+            <td class="border border-slate-400 p-2 text-center">{{ sec.partial }}</td>
+            <td class="border border-slate-400 p-2 text-center">{{ sec.notMet }}</td>
+            <td class="border border-slate-400 p-2 text-center">{{ sec.na }}</td>
+            <td class="border border-slate-400 p-2 text-center font-bold">{{ sec.score }}%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Printable Complete Itemized Breakdown -->
+      <h3 class="font-bold underline text-sm mb-2 uppercase">Complete Standards Breakdown</h3>
+      <table class="w-full border-collapse border border-slate-400 text-[10px] mb-6">
+        <thead>
+          <tr class="bg-slate-100">
+            <th class="border border-slate-400 p-1.5 text-center w-10">Num</th>
+            <th class="border border-slate-400 p-1.5 text-left w-36">Category</th>
+            <th class="border border-slate-400 p-1.5 text-left">Criteria / Audited Standards</th>
+            <th class="border border-slate-400 p-1.5 text-center w-24">Status Met</th>
+            <th class="border border-slate-400 p-1.5 text-left w-48">Audit Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="item in activeItems" :key="item.id" :class="activeScores[item.id].status !== 'met' ? 'bg-amber-50 font-medium' : ''">
+            <td class="border border-slate-400 p-1.5 text-center font-bold">{{ item.num }}</td>
+            <td class="border border-slate-400 p-1.5 text-slate-500">{{ item.section }}</td>
+            <td class="border border-slate-400 p-1.5">{{ item.criteria }}</td>
+            <td class="border border-slate-400 p-1.5 text-center uppercase font-bold">
+              <span v-if="activeScores[item.id].status === 'met'">MET</span>
+              <span v-else-if="activeScores[item.id].status === 'partial'">PARTIAL</span>
+              <span v-else-if="activeScores[item.id].status === 'not_met'">NOT MET</span>
+              <span v-else-if="activeScores[item.id].status === 'na'">N/A</span>
+            </td>
+            <td class="border border-slate-400 p-1.5 italic text-slate-600">
+              {{ activeScores[item.id].remarks || '-' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Custom Print Remarks Area -->
+      <div class="space-y-4 mb-8">
+        <div class="border border-slate-400 p-3 rounded bg-slate-50">
+          <h4 class="font-bold text-xs uppercase mb-1">Observations, Feedback & Comments</h4>
+          <p class="text-xs whitespace-pre-wrap">{{ metadata.remarks || 'No remarks captured.' }}</p>
+        </div>
+
+        <div class="border border-slate-400 p-3 rounded bg-slate-50">
+          <h4 class="font-bold text-xs uppercase mb-1">Recommendations & Actions Taken</h4>
+          <p class="text-xs whitespace-pre-wrap">{{ metadata.recommendations || 'No recommendations recorded.' }}</p>
+        </div>
+      </div>
+
+      <!-- Printable Sign-off blocks -->
+      <div class="grid grid-cols-2 gap-12 mt-12 pt-6 border-t border-slate-300">
+        <div class="text-center">
+          <div class="h-10 border-b border-black w-2/3 mx-auto flex items-end justify-center italic text-xs text-slate-600">
+            {{ metadata.auditorSignature || '' }}
+          </div>
+          <p class="font-bold text-xs mt-2">Auditor Signature</p>
+          <p class="text-[10px] text-slate-500">{{ metadata.auditorName }}</p>
+        </div>
+        <div class="text-center">
+          <div class="h-10 border-b border-black w-2/3 mx-auto flex items-end justify-center italic text-xs text-slate-600">
+            {{ metadata.nurseSignature || '' }}
+          </div>
+          <p class="font-bold text-xs mt-2">Assessed Nurse Signature</p>
+          <p class="text-[10px] text-slate-500">{{ metadata.nurseName }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen Footer (Screen Only) -->
+    <footer class="bg-slate-900 text-slate-400 py-6 px-4 text-center text-xs mt-auto border-t border-slate-800 no-print">
+      <p>© 2026 Ministry of Health (MOH) — Directorate General of Primary Health Care.</p>
+      <p class="mt-1 text-slate-600 font-medium">Confidential National Quality & Safety Assurance Dashboard tool.</p>
+    </footer>
+
+  </div>
+
+  <script>
+    const CHN_ITEMS = [
+      { id: 'chn_1_1', section: 'Guidelines and Policies', num: '1.1', criteria: 'Community Health Nursing Service Policies and Guidelines are available', method: 'Check availability', category: 'Administration' },
+      { id: 'chn_1_2', section: 'Guidelines and Policies', num: '1.2', criteria: 'CHN staff is well oriented to the policies and guidelines, and they adhere and implementing them.', method: 'Ask questions & Observe & Check evidence', category: 'Administration' },
+      { id: 'chn_2_1', section: 'Manpower', num: '2.1', criteria: 'Qualified registered nurse with minimum of two years\' experience of clinical practice or BSN Community Health Nursing with one year clinical experience', method: 'Present', category: 'Administration' },
+      { id: 'chn_2_3', section: 'Manpower', num: '2.3', criteria: 'Registered nurse certified in BLS, IV therapy course', method: 'Check evidence (active hard copy certificates)', category: 'Administration' },
+      { id: 'chn_2_4', section: 'Manpower', num: '2.4', criteria: 'CHNs trained, maintain and performing all other general basic nursing knowledge and clinical skills such as Physical assessment, NGT insertion, catheterization (female) and wound dressing etc.', method: 'Observe & Check evidence', category: 'Administration' },
+      { id: 'chn_2_5', section: 'Manpower', num: '2.5', criteria: 'Regularly attends professional development activities and obtained OMSB CPD as per regulation (60 points/3 years).', method: 'Check evidence of CPD points', category: 'Administration' },
+      { id: 'chn_2_6', section: 'Manpower', num: '2.6', criteria: 'Community Health Nurses are well oriented about the service', method: 'Ask the staff nurse about service delivery process and observe', category: 'Administration' },
+      { id: 'chn_2_7', section: 'Manpower', num: '2.7', criteria: 'Community Health Nurse focal point nurse and second deputy focal point is available', method: 'Present', category: 'Administration' },
+      { id: 'chn_3_1', section: 'Documentation', num: '3.1', criteria: 'Community Health Nursing Service Register available and documented properly and up to date', method: 'Check availability & Check Records (at least 3 Patients)', category: 'Documentation' },
+      { id: 'chn_3_2', section: 'Documentation', num: '3.2', criteria: 'Comprehensive documentation of admission completed on the first visit.', method: 'Check Records (at least 3 Patients)', category: 'Documentation' },
+      { id: 'chn_3_4', section: 'Documentation', num: '3.4', criteria: 'CHN maintains comprehensive documentation of the care provided to the client after each home visit.', method: 'Check Records (at least 3 Patients)', category: 'Documentation' },
+      { id: 'chn_3_6', section: 'Documentation', num: '3.6', criteria: 'All subjective findings and data are reported, including medical/surgical history, family history, psychosocial history, socio-economic history, allergic history, environmental concerns and life style practices & documented.', method: 'Check Records (at least 3 Patients)', category: 'Documentation' },
+      { id: 'chn_3_7', section: 'Documentation', num: '3.7', criteria: 'Doctors in PHC or referring facility completes the referral form accurately with required information and on time', method: 'Check Records (at least 3 Patients)', category: 'Documentation' },
+      { id: 'chn_3_8', section: 'Documentation', num: '3.8', criteria: 'All new referrals communicated with community nurse on time by the heads of the PHC institution', method: 'Check Records (at least 3 Patients) & Ask', category: 'Documentation' },
+      { id: 'chn_3_9', section: 'Documentation', num: '3.9', criteria: 'The nurse in-charge put the referrals in a special file (community health referral file) that is familiar to community health nurse.', method: 'Check Records (at least 3 Patients) & Observe', category: 'Documentation' },
+      { id: 'chn_3_10', section: 'Documentation', num: '3.10', criteria: 'The heads of PHC institute ensure receiving feedback from community nurse regarding the referred case.', method: 'Check Records (at least 3 Patients)', category: 'Documentation' },
+      { id: 'chn_3_11_A', section: 'Documentation - Assessment Tools', num: '3.11 A', criteria: 'Physical Assessment tool available, completed and documented on first visit and per patient need', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_B', section: 'Documentation - Assessment Tools', num: '3.11 B', criteria: 'Mental Health Risk Assessment tool available, completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_C', section: 'Documentation - Assessment Tools', num: '3.11 C', criteria: 'Nutritional Assessment tool available, completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_D', section: 'Documentation - Assessment Tools', num: '3.11 D', criteria: 'Pressure Ulcer Risk Assessment tool (Braden Scale) completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_E', section: 'Documentation - Assessment Tools', num: '3.11.E', criteria: 'Wound Assessment tool available, completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_F', section: 'Documentation - Assessment Tools', num: '3.11.F', criteria: 'Pressure Ulcer Scale for Healing (PUSH Tool) completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_G', section: 'Documentation - Assessment Tools', num: '3.11 G', criteria: 'Diabetic Foot Assessment tool available, completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_H', section: 'Documentation - Assessment Tools', num: '3.11 H', criteria: 'Social Assessment tool available, completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_I', section: 'Documentation - Assessment Tools', num: '3.11 I', criteria: 'Pain Assessment tool available, completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_J', section: 'Documentation - Assessment Tools', num: '3.11 J', criteria: 'Palliative Care Symptoms Control Assessment tool completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_11_K', section: 'Documentation - Assessment Tools', num: '3.11 K', criteria: 'Home Safety & Environment Assessment tool available, completed and documented', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_12', section: 'Documentation', num: '3.12', criteria: 'Appropriate laboratory investigations being done and documented.', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_13', section: 'Documentation', num: '3.13', criteria: 'Follow up of investigation results with the treating physician done.', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_14', section: 'Documentation', num: '3.14', criteria: 'Community Health Forms (Index form, statistics forms, etc) are completed accurately for each client.', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_15', section: 'Documentation', num: '3.15', criteria: 'Comprehensive care plan available and documented', method: 'Check availability', category: 'Documentation' },
+      { id: 'chn_3_16', section: 'Documentation', num: '3.16', criteria: 'Continuity of care is achieved through proper communication between all PHC staff in the documentations accurately.', method: 'Check Records', category: 'Documentation' },
+      { id: 'chn_3_17', section: 'Documentation', num: '3.17', criteria: 'Monthly statistics are maintained accurately and forwarded to regional coordinator (1st week) and National Coordinator at HQ (2nd week).', method: 'Check (3 Months Statistics)', category: 'Documentation' },
+      { id: 'chn_3_18', section: 'Documentation', num: '3.18', criteria: 'Incidents are reported accurately according to policy, copy forwarded to DPHCSS, DGHS', method: 'Check (3 Months Statistics)', category: 'Documentation' },
+      { id: 'chn_4_1', section: 'Equipment (Home Visit Bag)', num: '4.1', criteria: 'Light Weight, heavy duty bag with MOH logo and service & department label', method: 'Present', category: 'Equipment' },
+      { id: 'chn_4_2', section: 'Equipment (Home Visit Bag)', num: '4.2', criteria: 'All equipment\'s are available in home visit bag as per the standard list (list attached)', method: 'Present', category: 'Equipment' },
+      { id: 'chn_5_1', section: 'Process & Service Delivery', num: '5.1', criteria: 'All clients visits are completed according to the plan', method: 'Check Records (5 Patients)', category: 'Process & Service Delivery' },
+      { id: 'chn_5_2', section: 'Process & Service Delivery', num: '5.2', criteria: 'Home visit conducted and documented as per the MOH guidelines and protocols', method: 'Check Records (5 Patients)', category: 'Process & Service Delivery' },
+      { id: 'chn_5_4', section: 'Process & Service Delivery', num: '5.4', criteria: 'Refer abnormal examination findings to specialist', method: 'Check Records (5 Patients)', category: 'Process & Service Delivery' },
+      { id: 'chn_5_5', section: 'Process & Service Delivery', num: '5.5', criteria: 'Follow up, discuss and document referral feedback', method: 'Check Records (5 Patients)', category: 'Process & Service Delivery' },
+      { id: 'chn_5_6', section: 'Process & Service Delivery', num: '5.6', criteria: 'Give appointment to next visit as per findings and client\'s needs', method: 'Check Records (5 Patients)', category: 'Process & Service Delivery' },
+      { id: 'chn_5_7', section: 'Process & Service Delivery', num: '5.7', criteria: 'All data completed and maintained in client\'s records and register', method: 'Check Records (5 Patients)', category: 'Process & Service Delivery' },
+      { id: 'chn_5_8', section: 'Process & Service Delivery', num: '5.8', criteria: 'Completed Monthly report maintained and submitted on time', method: 'Check Reports', category: 'Process & Service Delivery' },
+      { id: 'chn_5_9', section: 'Process & Service Delivery', num: '5.9', criteria: 'Service coverage according to planned objectives', method: 'Check evidence (Statistics)', category: 'Process & Service Delivery' },
+      { id: 'chn_5_10', section: 'Process & Service Delivery', num: '5.10', criteria: 'CHN implement and perform best evidence based practice', method: 'Observe', category: 'Process & Service Delivery' },
+      { id: 'chn_5_11', section: 'Process & Service Delivery', num: '5.11', criteria: 'Clients and their families are satisfied with services provided by the staff', method: 'Interview clients & family at home settings Randomly', category: 'Process & Service Delivery' },
+      { id: 'chn_6_1', section: 'Infection Control', num: '6.1', criteria: 'CHN applies principles of standard precautions while providing care to each client in the community.', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_2', section: 'Infection Control', num: '6.2', criteria: 'Removes outdoor clothing such as abaya before delivering the care.', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_3', section: 'Infection Control', num: '6.3', criteria: 'CHN removes unnecessary jewelry during work hours. Only a plain Wedding ring may be worn if applicable.', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_4', section: 'Infection Control', num: '6.4', criteria: 'CHN conducts hand washing using warm running water and liquid soap prior starting any work and covers any cuts or open areas of exposed skin with a waterproof dressing.', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_5', section: 'Infection Control', num: '6.5', criteria: 'CHN uses alcohol hand rubs/ gels as alternate to the soap and water in the home setting if the hands are visibly clean', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_6', section: 'Infection Control', num: '6.6', criteria: 'CHN must wears Personal Protective Equipment (PPEs) whenever contact with body fluids is anticipated and if there is a risk of splashes to the face or eyes', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_7', section: 'Infection Control', num: '6.7', criteria: 'CHN places all non-contagious medical waste and soiled dressings in secured plastic bag and instructs caregiver to discard in family garbage away from children/animals.', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_8', section: 'Infection Control', num: '6.8', criteria: 'CHN provide each client using syringes with a sharps container and with sufficient instruction on how to dispose of used sharps.', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_9', section: 'Infection Control', num: '6.9', criteria: 'Maintains proper home visit bag technique as per the guideline', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_10', section: 'Infection Control', num: '6.10', criteria: 'Changed gloves after each procedure and followed by hand washing', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_11', section: 'Infection Control', num: '6.11', criteria: 'Wears sterile gloves for all invasive and sterile procedures', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_12', section: 'Infection Control', num: '6.12', criteria: 'CHN wears a protective plastic apron before performing any procedure or delivering care to clients.', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_6_13', section: 'Infection Control', num: '6.13', criteria: 'CHN follows standard precautions during specimen\'s collection procedure.', method: 'Observe', category: 'Infection Control' },
+      { id: 'chn_7_1', section: 'Communication', num: '7.1', criteria: 'CHNs uniform is according to MOH policy and regulation', method: 'Observe', category: 'Communication' },
+      { id: 'chn_7_2', section: 'Communication', num: '7.2', criteria: 'CHNs liaise effectively with discharge planners from referring facility', method: 'Observe', category: 'Communication' },
+      { id: 'chn_7_3', section: 'Communication', num: '7.3', criteria: 'CHNs demonstrate good communication skills with clients and their families, direct supervisors and colleagues', method: 'Observe', category: 'Communication' },
+      { id: 'chn_7_4', section: 'Communication', num: '7.4', criteria: 'CHNs practices according to ethical principles and code of professional conduct (Observe / Ask 7 codes with application)', method: 'Observe & Ask', category: 'Communication' },
+      { id: 'chn_8_1', section: 'Health Education', num: '8.1', criteria: 'Community Health Nursing Service educational materials available', method: 'Check availability', category: 'Health Education' },
+      { id: 'chn_8_2', section: 'Health Education', num: '8.2', criteria: 'Community Health Nursing Service educational materials for caregiver and family available', method: 'Check availability', category: 'Health Education' },
+      { id: 'chn_8_3', section: 'Health Education', num: '8.3', criteria: 'Number of conducted Community awareness and outreached activities about elderly care and community health service is recorded', method: 'Check evidence', category: 'Health Education' }
+    ];
+
+    const ELDERLY_ITEMS = [
+      { id: 'eld_1_1', section: 'Guidelines and Policies', num: '1.1', criteria: 'Elderly Care Service Policy & Guideline available', method: 'Check if available', category: 'Administration' },
+      { id: 'eld_1_2', section: 'Guidelines and Policies', num: '1.2', criteria: 'All PHC staff well oriented to the service policy, guideline and adhere to them', method: 'Observe, Check evidence & Ask staff', category: 'Administration' },
+      { id: 'eld_2_1', section: 'Manpower', num: '2.1', criteria: 'All PHC staff in the institution are trained on elderly care service', method: 'Check evidence', category: 'Administration' },
+      { id: 'eld_2_2', section: 'Manpower', num: '2.2', criteria: 'All PHC staff are oriented about the service', method: 'Check evidence', category: 'Administration' },
+      { id: 'eld_2_3', section: 'Manpower', num: '2.3', criteria: 'First & second elderly care focal point nurse is assigned', method: 'Check', category: 'Administration' },
+      { id: 'eld_3_1', section: 'Documentation', num: '3.1', criteria: 'Elderly Care Service Register available and documented properly', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_2', section: 'Documentation', num: '3.2', criteria: 'Comprehensive Elderly Assessment File (booklet) available, filled and documented properly and up to date', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_3', section: 'Documentation', num: '3.3', criteria: 'Vital signs and comprehensive assessment findings documented properly.', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_4', section: 'Documentation', num: '3.4', criteria: 'All PHC staff maintain comprehensive documentation of the care provided to the elderly after each visit.', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_5_A', section: 'Documentation - Referrals', num: '3.5 A', criteria: 'Referral of an elderly for Physiotherapy accurately completed with required information', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_5_B', section: 'Documentation - Referrals', num: '3.5 B', criteria: 'Referral of an elderly for Social Worker accurately completed with required information', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_5_C', section: 'Documentation - Referrals', num: '3.5 C', criteria: 'Referral of an elderly for Community Health Nursing service accurately completed', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_5_D', section: 'Documentation - Referrals', num: '3.5 D', criteria: 'Referral of an elderly for other specialties and required service completed', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_6', section: 'Documentation', num: '3.6', criteria: 'Appropriate laboratory investigations being done and documented.', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_7', section: 'Documentation', num: '3.7', criteria: 'Follow up of investigation results with the treating physician done.', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_8', section: 'Documentation', num: '3.8', criteria: 'Comprehensive care plan available and documented', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_9', section: 'Documentation', num: '3.9', criteria: 'Continuity of care is achieved through proper communication between all PHC staff in the documentations.', method: 'Check Records (At Least 3 Patients Records)', category: 'Documentation' },
+      { id: 'eld_3_10', section: 'Documentation', num: '3.10', criteria: 'Monthly statistics are maintained accurately and forwarded to regional coordinator (1st week) and national coordinator at HQ (2nd week).', method: 'Check (3 Months Statistics)', category: 'Documentation' },
+      { id: 'eld_3_11', section: 'Documentation', num: '3.11', criteria: 'Incidents are reported accurately according to policy and equipment placed at convenient work area.', method: 'Check (3 Months Statistics)', category: 'Documentation' },
+      { id: 'eld_4_1', section: 'Process & Service Delivery', num: '4.1', criteria: 'Defaulters are traced on time', method: 'Check Records (At Least 3 Patients Records)', category: 'Process & Service Delivery' },
+      { id: 'eld_4_2', section: 'Process & Service Delivery', num: '4.2', criteria: 'Privacy is provided during history taking and examination', method: 'Observe', category: 'Process & Service Delivery' },
+      { id: 'eld_4_3', section: 'Process & Service Delivery', num: '4.3', criteria: 'All PHC staff greets the client and make him/her comfortable', method: 'Observe', category: 'Process & Service Delivery' },
+      { id: 'eld_4_4', section: 'Process & Service Delivery', num: '4.4', criteria: 'Doctor and Staff Nurse Explain to the elderly about examination procedure and management plan', method: 'Observe', category: 'Process & Service Delivery' },
+      { id: 'eld_4_5', section: 'Process & Service Delivery', num: '4.5', criteria: 'All PHC staff perform and document history and assessment according to the elderly comprehensive assessment file and guideline', method: 'Observe', category: 'Process & Service Delivery' },
+      { id: 'eld_4_6', section: 'Process & Service Delivery', num: '4.6', criteria: 'Refer abnormal tests findings to specialist as per the guideline', method: 'Check Records (At Least 3 Patients Records)', category: 'Process & Service Delivery' },
+      { id: 'eld_4_7', section: 'Process & Service Delivery', num: '4.7', criteria: 'Received referral feedback', method: 'Check Records (At Least 3 Patients Records)', category: 'Process & Service Delivery' },
+      { id: 'eld_4_8', section: 'Process & Service Delivery', num: '4.8', criteria: 'Give appointment for follow up visit as per findings and elderly needs', method: 'Check Records (At Least 3 Patients Records)', category: 'Process & Service Delivery' },
+      { id: 'eld_4_9', section: 'Process & Service Delivery', num: '4.9', criteria: 'All data completed and maintained in elderly file, records and register', method: 'Check Records (At Least 3 Patients Records)', category: 'Process & Service Delivery' },
+      { id: 'eld_4_10', section: 'Process & Service Delivery', num: '4.10', criteria: 'Completed Monthly report maintained and submitted on time to PHC heads, regional coordinator (DGHS) and national coordinator (DPHCSS) HQ', method: 'Check evidence', category: 'Process & Service Delivery' },
+      { id: 'eld_4_11', section: 'Process & Service Delivery', num: '4.11', criteria: 'Service coverage according to objectives', method: 'Check evidence (Statistics)', category: 'Process & Service Delivery' },
+      { id: 'eld_4_12', section: 'Process & Service Delivery', num: '4.12', criteria: 'Elderly is satisfied with services provided by the PHC staff', method: 'Interview available elderlies in the PHC institute Randomly', category: 'Process & Service Delivery' },
+      { id: 'eld_5_1', section: 'Health Education', num: '5.1', criteria: 'Posters available', method: 'Check', category: 'Health Education' },
+      { id: 'eld_5_2', section: 'Health Education', num: '5.2', criteria: 'Elderly care leaflet available', method: 'Check', category: 'Health Education' },
+      { id: 'eld_5_3', section: 'Health Education', num: '5.3', criteria: 'Elderly nutrition Booklet available', method: 'Check', category: 'Health Education' },
+      { id: 'eld_5_4', section: 'Health Education', num: '5.4', criteria: 'Number of conducted Community awareness activities about elderly care and community health service is recorded', method: 'Check evidence', category: 'Health Education' },
+      { id: 'eld_5_5', section: 'Health Education', num: '5.5', criteria: 'Conducted Activities celebrating International Old person Day', method: 'Check evidence', category: 'Health Education' }
+    ];
+
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return {
+          activeTab: 'chn',
+          searchQuery: '',
+          filterStatus: 'all',
+          metadata: {
+            governorate: 'Dhofar',
+            wilayate: '',
+            healthCenter: '',
+            auditorName: '',
+            auditorSignature: '',
+            nurseName: '',
+            nurseSignature: '',
+            date: new Date().toISOString().substring(0, 10),
+            remarks: '',
+            recommendations: ''
+          },
+          chnScores: {},
+          elderlyScores: {},
+          CHN_ITEMS,
+          ELDERLY_ITEMS
+        };
+      },
+      created() {
+        // Hydrate default "Met" states for speed-audit functionality
+        this.CHN_ITEMS.forEach(item => {
+          this.chnScores[item.id] = { status: 'met', remarks: '' };
+        });
+        this.ELDERLY_ITEMS.forEach(item => {
+          this.elderlyScores[item.id] = { status: 'met', remarks: '' };
+        });
+      },
+      computed: {
+        activeItems() {
+          return this.activeTab === 'chn' ? this.CHN_ITEMS : this.ELDERLY_ITEMS;
+        },
+        activeScores() {
+          return this.activeTab === 'chn' ? this.chnScores : this.elderlyScores;
+        },
+        metrics() {
+          let met = 0;
+          let partial = 0;
+          let notMet = 0;
+          let na = 0;
+          const total = this.activeItems.length;
+
+          Object.keys(this.activeScores).forEach(key => {
+            const item = this.activeScores[key];
+            if (item.status === 'met') met++;
+            else if (item.status === 'partial') partial++;
+            else if (item.status === 'not_met') notMet++;
+            else if (item.status === 'na') na++;
+          });
+
+          const activeTotal = total - na;
+          const score = activeTotal > 0 
+            ? Math.round(((met + (partial * 0.5)) / activeTotal) * 100) 
+            : 100;
+
+          return { total, met, partial, notMet, na, score };
+        },
+        sectionsBreakdown() {
+          const breakdown = {};
+          this.activeItems.forEach(item => {
+            if (!breakdown[item.section]) {
+              breakdown[item.section] = { total: 0, met: 0, partial: 0, notMet: 0, na: 0 };
+            }
+            const scoreObj = this.activeScores[item.id] || { status: 'met' };
+            breakdown[item.section].total++;
+            if (scoreObj.status === 'met') breakdown[item.section].met++;
+            else if (scoreObj.status === 'partial') breakdown[item.section].partial++;
+            else if (scoreObj.status === 'not_met') breakdown[item.section].notMet++;
+            else if (scoreObj.status === 'na') breakdown[item.section].na++;
+          });
+
+          return Object.keys(breakdown).map(secName => {
+            const data = breakdown[secName];
+            const activeTotal = data.total - data.na;
+            const score = activeTotal > 0 
+              ? Math.round(((data.met + (data.partial * 0.5)) / activeTotal) * 100)
+              : 100;
+            return { section: secName, score, ...data };
+          });
+        },
+        filteredItems() {
+          return this.activeItems.filter(item => {
+            const scoreObj = this.activeScores[item.id] || { status: 'met' };
+            const matchesSearch = item.criteria.toLowerCase().includes(this.searchQuery.toLowerCase()) || 
+                                  item.num.includes(this.searchQuery) ||
+                                  item.section.toLowerCase().includes(this.searchQuery.toLowerCase());
+            
+            let matchesStatus = true;
+            if (this.filterStatus === 'met') matchesStatus = scoreObj.status === 'met';
+            else if (this.filterStatus === 'partial') matchesStatus = scoreObj.status === 'partial';
+            else if (this.filterStatus === 'not_met') matchesStatus = scoreObj.status === 'not_met';
+            else if (this.filterStatus === 'na') matchesStatus = scoreObj.status === 'na';
+            else if (this.filterStatus === 'deficiencies') matchesStatus = scoreObj.status === 'partial' || scoreObj.status === 'not_met';
+
+            return matchesSearch && matchesStatus;
+          });
+        }
+      },
+      methods: {
+        handleStatusChange(itemId, status) {
+          this.activeScores[itemId].status = status;
+        },
+        handleResetAll() {
+          if (confirm("Are you sure you want to reset all criteria back to 'MET' for the active tool?")) {
+            this.activeItems.forEach(item => {
+              this.activeScores[item.id] = { status: 'met', remarks: '' };
+            });
+          }
+        },
+        formatDate(dateStr) {
+          if (!dateStr) return '';
+          const date = new Date(dateStr);
+          return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        },
+        handlePrint() {
+          window.print();
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
